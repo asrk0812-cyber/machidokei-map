@@ -23,13 +23,20 @@ main{max-width:640px;margin:0 auto;padding:8px 10px 200px}
 .chips button.on{background:var(--gold);border-color:var(--gold);font-weight:700}
 .hour{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:6px 10px;font-size:14px;margin:0 0 6px}.hour .dd{flex:none;width:112px;font-size:14px;font-weight:700;color:var(--navy);border:1px solid #ccd;border-radius:8px;background:#fff;padding:6px 4px;min-height:36px}.hwx{font-size:12.5px;color:#2b3b55;background:#eef4fb;border-radius:10px;padding:5px 10px;margin:-2px 0 6px;line-height:1.5}.hwx small{color:#667;font-size:11px}.dnote{font-size:12px;color:#667;margin:2px 2px 6px}
 .hour input{flex:1;min-width:60px}.hour b{font-size:18px;color:var(--navy);min-width:52px;white-space:nowrap}
-.mapwrap{position:relative;margin:0 auto}
-.scroll{overflow:auto;border-radius:14px;background:#f1e7d0;box-shadow:0 2px 10px #0002;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.scroll.drag{cursor:grabbing}.scroll.z1{overflow:hidden}
-.ctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:8}
-.ctl button{width:40px;height:40px;border-radius:10px;border:1px solid #ccd;background:#fffffff0;font-size:20px;font-weight:700;color:var(--navy);box-shadow:0 1px 4px #0003;padding:0}
-.ctl button.all{font-size:11px;line-height:1.15}.ctl button:disabled{opacity:.35}
-.mhint{position:absolute;left:8px;top:8px;z-index:8;background:#14213dd9;color:#fff;font-size:12px;border-radius:8px;padding:4px 8px;pointer-events:none;transition:opacity .4s}.mhint.gone{opacity:0}
+.mapwrap{display:flex;gap:6px;margin:0 auto;align-items:flex-start}
+.mapbox{position:relative;flex:1;min-width:0}
+.scroll{overflow:auto;border-radius:10px;background:#f1e7d0;box-shadow:0 2px 10px #0002;touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-overflow-scrolling:touch;cursor:grab}
+.scroll.drag{cursor:grabbing}.scroll.z1{overflow:hidden;cursor:default}
+.ctl{flex:none;width:44px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.ctl button{width:44px;height:40px;border-radius:10px;border:1px solid #ccd;background:#fff;font-size:20px;font-weight:700;color:var(--navy);box-shadow:0 1px 4px #0002;padding:0}
+.ctl button.all{font-size:12px}.ctl button:disabled{opacity:.35}
+.zlab{font-size:14px;font-weight:800;color:var(--navy);line-height:1.2}
+.mhint{font-size:10.5px;color:#556;text-align:center;line-height:1.45}
+/* 続きがある側の端に影と矢印 */
+.edge{position:absolute;z-index:7;pointer-events:none;display:none;align-items:center;justify-content:center;color:#14213d;font-size:18px;font-weight:900;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.edge.on{display:flex}.edge.l,.edge.r{top:0;bottom:0;width:22px}.edge.t,.edge.b{left:0;right:0;height:22px}
+.edge.l{left:0;background:linear-gradient(to right,#14213d40,#14213d00);border-radius:10px 0 0 10px}.edge.r{right:0;background:linear-gradient(to left,#14213d40,#14213d00);border-radius:0 10px 10px 0}
+.edge.t{top:0;background:linear-gradient(to bottom,#14213d40,#14213d00);border-radius:10px 10px 0 0}.edge.b{bottom:0;background:linear-gradient(to top,#14213d40,#14213d00);border-radius:0 0 10px 10px}
 .snote{position:absolute;right:8px;bottom:8px;z-index:8;background:#7a3fc4;color:#fff;border:none;border-radius:999px;font-size:12.5px;font-weight:700;padding:8px 12px;box-shadow:0 1px 4px #0004}
 .pb{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin:0 6px 3px 0;background:#eee;color:#556}.pb.on{background:#efe6ff;color:#5b2a9a}.shw>.pb+b{display:block}
 .map{position:relative;width:100%}
@@ -95,9 +102,10 @@ footer{font-size:11px;color:#667;line-height:1.7;margin-top:12px}footer a{color:
 <div class="sub" id="sub">しぼる <button data-f="" class="on">すべて</button><button data-f="dpa">DPA対象</button><button data-f="rest">休止中</button><button data-f="rain">☔ 雨の日も安心</button><button data-f="baby">👶 赤ちゃんOK</button></div>
 <div class="hour">🕒 <select class="dd" id="dsel" aria-label="予想の日付を選ぶ"></select><b id="hl"></b><input type="range" id="hr" min="9" max="20" step="1" aria-label="時間を動かす"></div>
 <div class="hwx" id="hwx"></div>
-<div class="mapwrap" id="mw"><div class="scroll z1" id="scr"><div class="map" id="map"></div></div>
-<div class="ctl"><button id="zin" aria-label="拡大する">＋</button><button id="zout" aria-label="縮小する">－</button><button id="zall" class="all" aria-label="地図全体を表示">全体</button></div>
-<div class="mhint" id="mhint">2本指で拡大・指で動かせます</div><button class="snote" id="snote" style="display:none"></button></div>
+<div class="mapwrap" id="mw"><div class="mapbox"><div class="scroll z1" id="scr"><div class="map" id="map"></div></div>
+<span class="edge l" id="el">‹</span><span class="edge r" id="er">›</span><span class="edge t" id="et">︿</span><span class="edge b" id="eb">﹀</span>
+<button class="snote" id="snote" style="display:none"></button></div>
+<div class="ctl"><button id="zin" aria-label="拡大する">＋</button><span class="zlab" id="zlab" aria-live="polite">1.0x</span><button id="zout" aria-label="縮小する">－</button><button id="zall" class="all" aria-label="地図全体を表示">全体</button><span class="mhint" id="mhint">2本指で<br>拡大<br>指で<br>動かす</span></div></div>
 <div class="areas-key" id="akey"></div>
 <div class="day" id="day"></div><div class="dnote" id="dnote"></div>
 <div class="acc" id="acc"></div>
@@ -112,7 +120,7 @@ footer{font-size:11px;color:#667;line-height:1.7;margin-top:12px}footer a{color:
 <h3>探す・お気に入り</h3>
 <p>上の「🔍 探す」で、施設の名前やメニュー名から探せます（ランド・シー両方）。施設の説明の「☆ お気に入りに追加」を押すと、「🔍 探す」を開いたときに並びます。お気に入りは、この端末の中だけに保存されます。</p>
 <h3>拡大・移動</h3>
-<p>地図の上で2本指を広げると拡大、指でなぞると動きます（パソコンはトラックパッドのピンチか Ctrl＋ホイール、マウスでつかんで移動）。右上の「＋」「－」でも変えられ、「全体」で地図全体に戻ります。</p>
+<p>地図の上で2本指を広げると拡大、指でなぞると動きます（パソコンはトラックパッドのピンチか Ctrl＋ホイール、マウスでつかんで移動）。地図の右の「＋」「－」でも変えられ（今の倍率も出ます）、「全体」で地図全体に戻ります。拡大中は、続きがある側の端に矢印が出ます。</p>
 <h3>ピンの種類・しぼる</h3>
 <p>アトラクション／レストラン／トイレ／喫煙所／ショー／ベビー／ショップのボタンで、見たい種類だけを出せます。アトラクションは「しぼる」で、DPA対象（紫のふち。拡大すると右上に P）・休止中（休）・雨の日も安心・赤ちゃんOK に絞れます。</p>
 <h3>ピンを押すと</h3>
@@ -162,17 +170,21 @@ dayLabels();
 // ③ レストランがその時間（〇時台）に開いているか。営業時間が分からない店は null
 function openAt(p,x){if(!p.hrs)return null;if(p.hrs==="ー")return false;const m=p.hrs.match(/(\d+):(\d+)〜(\d+):(\d+)/);if(!m)return null;
  const s=+m[1]*60+ +m[2],e=+m[3]*60+ +m[4];return s<(x+1)*60&&e>x*60}
-function sizeMap(){const w=$("mw"),sc=$("scr"),pe=w.parentElement,cs=getComputedStyle(pe),full=pe.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),a=D.aspect[park]||1;
+function sizeMap(){const w=$("mw"),sc=$("scr"),pe=w.parentElement,cs=getComputedStyle(pe),full=pe.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-50,a=D.aspect[park]||1;
  w.style.width="";const top=w.getBoundingClientRect().top+scrollY,avail=innerHeight-top-8;
- const W=Math.round(Math.min(full,Math.max(260,avail/a)));w.style.width=W+"px";sc.style.height=Math.round(W*a)+"px"}
+ const W=Math.round(Math.min(full,Math.max(260,avail/a)));w.style.width=W+50+"px";sc.style.height=Math.round(W*a)+"px"}
 // 拡大・移動（地図の幅を変える方式。ピンの大きさは変わらず、間隔が広がる）
 let Z=1,fitT=0;const ZMAX=4;
+function edges(){const sc=$("scr"),z=Z>1.001;
+ $("el").classList.toggle("on",z&&sc.scrollLeft>2);$("er").classList.toggle("on",z&&sc.scrollLeft<sc.scrollWidth-sc.clientWidth-2);
+ $("et").classList.toggle("on",z&&sc.scrollTop>2);$("eb").classList.toggle("on",z&&sc.scrollTop<sc.scrollHeight-sc.clientHeight-2)}
+$("scr").addEventListener("scroll",edges,{passive:true});
 function setZ(nz,cx,cy,now){const sc=$("scr"),r=sc.getBoundingClientRect();nz=Math.min(ZMAX,Math.max(1,nz));
  if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2}
  const fx=cx-r.left,fy=cy-r.top,px=(sc.scrollLeft+fx)/Z,py=(sc.scrollTop+fy)/Z;Z=nz;
  $("map").style.width=Z*100+"%";$("map").classList.toggle("ov",Z<1.5);sc.classList.toggle("z1",Z<=1.001);sc.scrollLeft=px*Z-fx;sc.scrollTop=py*Z-fy;
  $("zout").disabled=$("zall").disabled=Z<=1.001;$("zin").disabled=Z>=ZMAX-.001;
- if(Z>1.001)$("mhint").classList.add("gone");
+ $("zlab").textContent=Z.toFixed(1)+"x";edges();showNote();
  clearTimeout(fitT);if(now)fit();else fitT=setTimeout(fit,120)}
 $("snote").onclick=()=>$("list").scrollIntoView({behavior:"smooth",block:"start"});
 $("zin").onclick=()=>setZ(Z*1.6,null,null,1);$("zout").onclick=()=>setZ(Z/1.6,null,null,1);$("zall").onclick=()=>setZ(1,null,null,1);
@@ -241,7 +253,8 @@ const hasPin=x=>D.parks[park].some(q=>q.kind==="show"&&q.name===x.name);
 const whole=x=>x.new?"場所は未確認":x.place?x.place+"一帯":"パーク全体";
 const showCount=ss=>{const pin=ss.filter(hasPin).length;return {pin,none:ss.length-pin}};
 // 地図の右下：ピンの無いショーがあることを地図の上でも知らせる（押すと一覧へ）
-function showNote(){const el=$("snote"),c=showCount((D.shows||{})[park]||[]);const v=on.has("show")&&c.none>0;el.style.display=v?"":"none";
+function showNote(){const el=$("snote"),c=showCount((D.shows||{})[park]||[]);const v=on.has("show")&&c.none>0&&Z<=1.001;   // 拡大中は端のピンを隠さないように出さない
+ el.style.display=v?"":"none";
  if(v)el.textContent=`ほか${c.none}件はピンなし（一覧へ ↓）`}
 // メニューの分類（料理名から判断）。その他＝「スーベニア〜」で始まる入れ物・グッズ。「〜付き」の食べ物はフードのまま
 function menuKind(m){const n=m.split(" ¥")[0];if(/^(スペシャル)?スーベニア/.test(n))return "other";
@@ -378,5 +391,5 @@ function hourUI(){$("hl").textContent=hlab();const h=W&&W.hourly&&W.hourly[hour]
 const hlab=()=>hour+"時台"+(W&&W.hourly[hour]?" "+ic(W.hourly[hour]):"");
 $("hr").value=hour;hourUI();
 $("hr").oninput=e=>{hour=+e.target.value;hourUI();draw();if(sel)show(sel)};
-$("map").classList.add("ov");draw();setZ(1,null,null,1);setTimeout(()=>$("mhint").classList.add("gone"),6000);
+$("map").classList.add("ov");draw();setZ(1,null,null,1);
 </script></body></html>
