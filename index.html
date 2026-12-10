@@ -46,8 +46,8 @@ main{max-width:640px;margin:0 auto;padding:8px 10px 200px}
 .day{font-size:15px;font-weight:800;color:var(--navy);margin:4px 2px 6px}.day small{font-weight:400;color:#667;font-size:12px}
 .list button.ride{display:inline-flex;gap:6px;align-items:center}.list button .w{white-space:nowrap;font-weight:800;color:#fff;border-radius:9px;padding:0 6px;font-size:12px}
 .list button.closed{opacity:.5}
-.lbl{position:absolute;transform:translate(7px,-50%);font-size:9.5px;font-weight:700;color:#3a2a10;white-space:nowrap;pointer-events:none;z-index:6;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff}
-.lbl.left{transform:translate(calc(-100% - 7px),-50%)}.lbl.up{transform:translate(-50%,calc(-100% - 6px))}.lbl.dn{transform:translate(-50%,6px)}.lbl.hide{display:none}
+.lbl{position:absolute;transform:translate(9px,-50%);font-size:14px;font-weight:700;color:#3a2a10;white-space:nowrap;pointer-events:none;z-index:6;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff}
+.lbl.left{transform:translate(calc(-100% - 9px),-50%)}.lbl.up{transform:translate(-50%,calc(-100% - 8px))}.lbl.dn{transform:translate(-50%,8px)}.lbl.hide{display:none}
 .list{margin:8px 2px 0;font-size:12px;color:#556}.list b{display:block;margin-bottom:4px}.list button{margin:0 4px 5px 0;padding:4px 8px;border-radius:8px;border:1px solid #dcd3c0;background:#fff;font-size:12px;color:var(--ink)}.list button.on{background:var(--gold);border-color:var(--gold);font-weight:700}
 .legend{font-size:12px;color:#556;margin:6px 2px;line-height:1.8}
 .legend span{white-space:nowrap}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
@@ -86,7 +86,7 @@ footer{font-size:11px;color:#667;line-height:1.7;margin-top:12px}footer a{color:
 <div class="acc" id="acc"></div>
 <div class="wx" id="wx"></div>
 <div class="list" id="list"></div>
-<div class="legend">ピンの数字＝その時間の待ち時間の予想（分）。「–」は予想なし、「休」は休止・工事中、右上の「P」はプレミアアクセス（DPA）対象。レストランの薄いピンはその時間は閉まっている店<br>
+<div class="legend">ピンの数字＝その時間の待ち時間の予想（分）。「–」は予想なし、「休」は休止・工事中、右上の「P」はプレミアアクセス（DPA）対象。レストランの薄いピンはその時間は閉まっている店。店の名前は重ならない分だけ出し、拡大すると増えます（全店は地図の下の一覧から）<br>
  <span><i style="background:var(--g);border-radius:50%"></i>20分以下</span> <span><i style="background:var(--y);border-radius:50%"></i>45分以下</span> <span><i style="background:var(--r);border-radius:50%"></i>それ以上</span>
  <span><i style="background:var(--food)"></i>レストラン</span> <span><i style="background:var(--shop)"></i>ショップ</span></div>
 <details id="howto"><summary>使い方（ピンの見方・絞り込み）</summary><div class="hw">
@@ -142,7 +142,7 @@ function draw(){
  $("akey").innerHTML="<b>エリア（枠は目安）</b>"+((D.areas||{})[park]||[]).map(a=>`<span style="background:${a.col}">${a.name}</span>`).join("");
  const g=document.createElement("div");g.className="gate";const gp=(D.gate||{})[park]||[50,97];g.style.left=gp[0]+"%";g.style.top=gp[1]+"%";g.textContent="▲ 入口";m.appendChild(g);
  D.parks[park].forEach(p=>{const b=document.createElement("button");b.className="pin "+p.kind+(on.has(p.kind)&&pass(p)?"":" off")+(sel===p?" sel":"");
-  b.style.left=p.x+"%";b.style.top=p.y+"%";b.setAttribute("aria-label",p.name);
+  b.style.left=p.x+"%";b.style.top=p.y+"%";b.dataset.ox=p.x;b.dataset.oy=p.y;b.setAttribute("aria-label",p.name);
   if(p.kind==="ride"){const w=p.wait&&p.wait[hour];
    if(w){b.textContent=w[0];b.style.borderColor=col(w[0]);b.style.color="#fff";b.style.background=col(w[0])}
    else{b.textContent=p.closed?"休":"–";b.style.borderColor="#aab";b.style.color="#889"}
@@ -150,8 +150,8 @@ function draw(){
   else if(p.kind==="food"&&openAt(p,hour)===false)b.classList.add("closed");
   if(p.kind==="baby")b.textContent="👶";if(p.kind==="show")b.textContent="🎭";if(p.kind==="wc")b.textContent="🚻";else if(p.kind==="smoke")b.textContent="🚬";
   b.onclick=()=>{sel=p;draw();show(p)};m.appendChild(b);
-  if((p.kind==="food"||p.kind==="shop"||p.kind==="baby"||p.kind==="show")&&on.has(p.kind)){const l=document.createElement("div");l.className="lbl";l.textContent=short(p.name);
-   l.style.left=p.x+"%";l.style.top=p.y+"%";l.dataset.sel=sel===p?1:"";if(p.kind==="food"&&openAt(p,hour)===false)l.classList.add("closed");m.appendChild(l)}});
+  if((p.kind==="food"||p.kind==="shop"||p.kind==="baby"||p.kind==="show"||sel===p)&&on.has(p.kind)&&pass(p)){const l=document.createElement("div");l.className="lbl";l.textContent=short(p.name);
+   l.style.left=p.x+"%";l.style.top=p.y+"%";l.dataset.sel=sel===p?1:"";l._pin=b;if(p.kind==="food"&&openAt(p,hour)===false)l.classList.add("closed");m.appendChild(l)}});
  fit();list();
 }
 // 地図の下に全店の名前（地図に名前が出ない店も、ここから選べる）
@@ -181,7 +181,16 @@ const tags=x=>x.new?'<small style="color:#889">DPA・抽選の有無は公式ア
 // 店名：かっこ書きを外す
 const short=n=>n.replace(/（.*?）|\(.*?\)/g,"").trim();
 // 店名が重なるときは、左に出してみて、それでも重なれば隠す（拡大すると出てくる）
-function fit(){const M=$("map").getBoundingClientRect(),L=[...document.querySelectorAll("#map .lbl")];
+function declutter(){const M=$("map").getBoundingClientRect(),W=M.width,H=M.height;if(!W)return;
+ const ps=[...document.querySelectorAll("#map .pin:not(.off)")].map(b=>{b.style.left=b.dataset.ox+"%";b.style.top=b.dataset.oy+"%";
+  const r=b.getBoundingClientRect();return {b,ox:+b.dataset.ox/100*W,oy:+b.dataset.oy/100*H,x:+b.dataset.ox/100*W,y:+b.dataset.oy/100*H,r:Math.max(r.width,r.height)/2+1.5}});
+ for(let it=0;it<200;it++){let moved=false;
+  for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const a=ps[i],c=ps[j];let dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy);const g=a.r+c.r;
+   if(d<g){if(d<.01){dx=.5;dy=.3;d=.58}const f=(g-d)/2/d;a.x-=dx*f;a.y-=dy*f;c.x+=dx*f;c.y+=dy*f;moved=true}}
+  ps.forEach(q=>{q.x+=(q.ox-q.x)*.03;q.y+=(q.oy-q.y)*.03;q.x=Math.min(W-q.r,Math.max(q.r,q.x));q.y=Math.min(H-q.r,Math.max(q.r,q.y))});if(!moved)break}
+ ps.forEach(q=>{q.b.style.left=q.x/W*100+"%";q.b.style.top=q.y/H*100+"%"});
+ document.querySelectorAll("#map .lbl").forEach(l=>{if(l._pin){l.style.left=l._pin.style.left;l.style.top=l._pin.style.top}})}
+function fit(){declutter();const M=$("map").getBoundingClientRect(),L=[...document.querySelectorAll("#map .lbl")];
  {const ps=[...document.querySelectorAll("#map .pin:not(.off),#map .gate")].map(b=>b.getBoundingClientRect());
   // エリア名：候補の場所を順に試し、ピンにも地図の端にもかからない所に置く。無ければ隠す（拡大すると出やすい）
   document.querySelectorAll("#map .alb").forEach(a=>{a.classList.remove("hide");let ok=false;
@@ -194,9 +203,11 @@ function fit(){const M=$("map").getBoundingClientRect(),L=[...document.querySele
  // 右・左・上・下の順に置いてみる。名前どうしは重ねない。ピンにかぶらない場所を先に探し、無ければピンの上に重ねてもよい
  L.sort((a,b)=>(b.dataset.sel?1:0)-(a.dataset.sel?1:0));
  L.forEach(l=>{let done=false;const cl=l.classList.contains("closed");
-  for(const strict of [true,false]){for(const c of ["","left","up","dn"]){
+  const must=!!l.dataset.sel;
+  for(const strict of must?[true,false]:[true]){for(const c of ["","left","up","dn"]){
    l.className="lbl"+(c?" "+c:"")+(cl?" closed":"");const r=l.getBoundingClientRect();
    if(out(r)||box.some(q=>ov(q,r))||(strict&&pins.some(q=>ov(q,r))))continue;box.push(r);done=true;break}if(done)break}
+  if(!done&&must){l.className="lbl"+(cl?" closed":"");box.push(l.getBoundingClientRect());done=true}
   if(!done)l.className="lbl hide"})}
 function show(p){
  let h=`<h2>${p.name}</h2>`;
