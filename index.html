@@ -18,9 +18,13 @@ main{max-width:640px;margin:0 auto;padding:8px 10px 200px}
 .chips button.on{background:var(--gold);border-color:var(--gold);font-weight:700}
 .hour{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:6px 10px;font-size:14px;margin:0 0 6px}.hour .dd{font-size:12px;color:#556;white-space:nowrap}
 .hour input{flex:1}.hour b{font-size:18px;color:var(--navy);min-width:52px;white-space:nowrap}
-.zoom{display:flex;gap:6px;justify-content:flex-end;margin:8px 0 4px;font-size:12px;align-items:center}
-.zoom button{padding:4px 10px;border-radius:8px;border:1px solid #ccd;background:#fff}.zoom button.on{background:var(--navy);color:#fff}
-.scroll{overflow:auto;overflow-x:auto;margin:0 auto;border-radius:14px;background:#f1e7d0;box-shadow:0 2px 10px #0002;max-height:72vh}
+.mapwrap{position:relative;margin:0 auto}
+.scroll{overflow:auto;border-radius:14px;background:#f1e7d0;box-shadow:0 2px 10px #0002;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.scroll.drag{cursor:grabbing}.scroll.z1{overflow:hidden}
+.ctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:8}
+.ctl button{width:40px;height:40px;border-radius:10px;border:1px solid #ccd;background:#fffffff0;font-size:20px;font-weight:700;color:var(--navy);box-shadow:0 1px 4px #0003;padding:0}
+.ctl button.all{font-size:11px;line-height:1.15}.ctl button:disabled{opacity:.35}
+.mhint{position:absolute;left:8px;top:8px;z-index:8;background:#14213dd9;color:#fff;font-size:12px;border-radius:8px;padding:4px 8px;pointer-events:none;transition:opacity .4s}.mhint.gone{opacity:0}
 .map{position:relative;width:100%}
 .base{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .area{position:absolute;border-radius:40%;display:flex;align-items:flex-start;justify-content:center;font-size:10px;font-weight:700;color:#0008;padding-top:4px;text-align:center}
@@ -79,8 +83,9 @@ footer{font-size:11px;color:#667;line-height:1.7;margin-top:12px}footer a{color:
 </div>
 <div class="sub" id="sub">しぼる <button data-f="" class="on">すべて</button><button data-f="dpa">DPA対象</button><button data-f="rest">休止中</button><button data-f="rain">☔ 雨の日も安心</button><button data-f="baby">👶 赤ちゃんOK</button></div>
 <div class="hour">🕒 <span class="dd" id="dd"></span><b id="hl"></b><input type="range" id="hr" min="9" max="20" step="1" aria-label="時間を動かす"></div>
-<div class="scroll" id="scr"><div class="map" id="map"></div></div>
-<div class="zoom">拡大 <button data-z="1" class="on">1x</button><button data-z="1.6">1.6x</button><button data-z="2.2">2.2x</button></div>
+<div class="mapwrap" id="mw"><div class="scroll z1" id="scr"><div class="map" id="map"></div></div>
+<div class="ctl"><button id="zin" aria-label="拡大する">＋</button><button id="zout" aria-label="縮小する">－</button><button id="zall" class="all" aria-label="地図全体を表示">全体</button></div>
+<div class="mhint" id="mhint">2本指で拡大・指で動かせます</div></div>
 <div class="areas-key" id="akey"></div>
 <div class="day" id="day"></div>
 <div class="acc" id="acc"></div>
@@ -92,6 +97,8 @@ footer{font-size:11px;color:#667;line-height:1.7;margin-top:12px}footer a{color:
 <details id="howto"><summary>使い方（ピンの見方・絞り込み）</summary><div class="hw">
 <h3>まず見るところ</h3>
 <ol><li>上の「ランド／シー」で、行くパークを選びます。</li><li>時間のつまみを動かすと、その時間の待ち時間予想に変わります。</li><li>ピンの数字が待ち時間（分）の予想です。緑＝20分以下、黄＝45分以下、赤＝それ以上。</li></ol>
+<h3>拡大・移動</h3>
+<p>地図の上で2本指を広げると拡大、指でなぞると動きます（パソコンはトラックパッドのピンチか Ctrl＋ホイール、マウスでつかんで移動）。右上の「＋」「－」でも変えられ、「全体」で地図全体に戻ります。</p>
 <h3>ピンの種類・しぼる</h3>
 <p>アトラクション／レストラン／トイレ／喫煙所／ショー／ベビー／ショップのボタンで、見たい種類だけを出せます。アトラクションは「しぼる」で、DPA対象（右上に P）・休止中（休）・雨の日も安心・赤ちゃんOK に絞れます。</p>
 <h3>ピンを押すと</h3>
@@ -130,9 +137,33 @@ $("day").innerHTML=$("dt").textContent+" の予想 <small>非公式・過去の�
 // ③ レストランがその時間（〇時台）に開いているか。営業時間が分からない店は null
 function openAt(p,x){if(!p.hrs)return null;if(p.hrs==="ー")return false;const m=p.hrs.match(/(\d+):(\d+)〜(\d+):(\d+)/);if(!m)return null;
  const s=+m[1]*60+ +m[2],e=+m[3]*60+ +m[4];return s<(x+1)*60&&e>x*60}
-function sizeMap(){const sc=$("scr"),full=sc.parentElement.clientWidth,a=D.aspect[park]||1;
- sc.style.width="";const top=sc.getBoundingClientRect().top+scrollY,avail=innerHeight-top-8;
- sc.style.width=Math.round(Math.min(full,Math.max(260,avail/a)))+"px"}
+function sizeMap(){const w=$("mw"),sc=$("scr"),pe=w.parentElement,cs=getComputedStyle(pe),full=pe.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),a=D.aspect[park]||1;
+ w.style.width="";const top=w.getBoundingClientRect().top+scrollY,avail=innerHeight-top-8;
+ const W=Math.round(Math.min(full,Math.max(260,avail/a)));w.style.width=W+"px";sc.style.height=Math.round(W*a)+"px"}
+// 拡大・移動（地図の幅を変える方式。ピンの大きさは変わらず、間隔が広がる）
+let Z=1,fitT=0;const ZMAX=4;
+function setZ(nz,cx,cy,now){const sc=$("scr"),r=sc.getBoundingClientRect();nz=Math.min(ZMAX,Math.max(1,nz));
+ if(cx==null){cx=r.left+r.width/2;cy=r.top+r.height/2}
+ const fx=cx-r.left,fy=cy-r.top,px=(sc.scrollLeft+fx)/Z,py=(sc.scrollTop+fy)/Z;Z=nz;
+ $("map").style.width=Z*100+"%";sc.classList.toggle("z1",Z<=1.001);sc.scrollLeft=px*Z-fx;sc.scrollTop=py*Z-fy;
+ $("zout").disabled=$("zall").disabled=Z<=1.001;$("zin").disabled=Z>=ZMAX-.001;
+ if(Z>1.001)$("mhint").classList.add("gone");
+ clearTimeout(fitT);if(now)fit();else fitT=setTimeout(fit,120)}
+$("zin").onclick=()=>setZ(Z*1.6,null,null,1);$("zout").onclick=()=>setZ(Z/1.6,null,null,1);$("zall").onclick=()=>setZ(1,null,null,1);
+{const sc=$("scr");let pin=null,drag=null,moved=false;
+ // 2本指でつまむ（スマホ）。ページ全体の拡大は地図の上だけ止める
+ sc.addEventListener("touchstart",e=>{if(e.touches.length===2){const[a,b]=e.touches;pin={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:Z}}},{passive:true});
+ sc.addEventListener("touchmove",e=>{if(e.touches.length===2&&pin){e.preventDefault();const[a,b]=e.touches;
+  setZ(pin.z*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/pin.d,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2)}},{passive:false});
+ sc.addEventListener("touchend",e=>{if(e.touches.length<2)pin=null},{passive:true});
+ sc.addEventListener("gesturestart",e=>e.preventDefault());
+ // PC：トラックパッドのピンチ・Ctrl＋ホイールで拡大、マウスでつかんで移動
+ sc.addEventListener("wheel",e=>{if(e.ctrlKey){e.preventDefault();setZ(Z*Math.exp(-e.deltaY/200),e.clientX,e.clientY)}},{passive:false});
+ sc.addEventListener("pointerdown",e=>{moved=false;if(e.pointerType==="mouse"&&e.button===0&&Z>1.001){drag={x:e.clientX,y:e.clientY,l:sc.scrollLeft,t:sc.scrollTop};moved=false}});
+ addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){moved=true;sc.classList.add("drag")}
+  sc.scrollLeft=drag.l-dx;sc.scrollTop=drag.t-dy});
+ addEventListener("pointerup",()=>{drag=null;sc.classList.remove("drag")});
+ sc.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true)}
 addEventListener("resize",()=>{sizeMap();fit()});
 function draw(){
  sizeMap();const m=$("map");m.innerHTML="";m.style.aspectRatio="1 / "+D.aspect[park];
@@ -252,11 +283,10 @@ function show(p){
 }
 document.querySelectorAll("#sub button").forEach(b=>b.onclick=()=>{flt=b.dataset.f;document.querySelectorAll("#sub button").forEach(x=>x.classList.toggle("on",x===b));$("sheet").classList.remove("open");sel=null;draw()});
 $("x").onclick=()=>{$("sheet").classList.remove("open");sel=null;draw()};
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));park=b.dataset.p;sel=null;$("sheet").classList.remove("open");draw()});
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));park=b.dataset.p;sel=null;$("sheet").classList.remove("open");Z=1;$("map").style.width="100%";draw();setZ(1,null,null,1)});
 document.querySelectorAll("#chips button").forEach(b=>b.onclick=()=>{const k=b.dataset.k;
  on=new Set([k]);document.querySelectorAll("#chips button").forEach(x=>x.classList.toggle("on",x===b));
  $("sheet").classList.remove("open");sel=null;draw()});
-document.querySelectorAll(".zoom button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".zoom button").forEach(x=>x.classList.toggle("on",x===b));$("map").style.width=b.dataset.z*100+"%";fit()});
 hour=Math.min(20,Math.max(9,new Date().getHours()));
 // 直近の的中率（答え合わせを毎日して、外れた日もそのまま数える）
 {const A=D.acc;if(A&&A.all!=null)$("acc").innerHTML=`<b>${A.all}%</b><span>直近${A.days}日の的中率（予想と実際の差が10分以内）<br>ランド ${A.park.TDL}%・シー ${A.park.TDS}%　毎日答え合わせしています</span>`;else $("acc").style.display="none"}
@@ -266,5 +296,5 @@ if(W)$("wx").innerHTML=`${ic(W.head)} <b>${W.head}</b> <small>（${W.kind==="実
 const hlab=()=>hour+"時台"+(W&&W.hourly[hour]?" "+ic(W.hourly[hour]):"");
 $("hr").value=hour;$("hl").textContent=hlab();
 $("hr").oninput=e=>{hour=+e.target.value;$("hl").textContent=hlab();draw();if(sel)show(sel)};
-draw();
+draw();setZ(1,null,null,1);
 </script></body></html>
