@@ -25,6 +25,8 @@ main{max-width:640px;margin:0 auto;padding:8px 10px 200px}
 .ctl button{width:40px;height:40px;border-radius:10px;border:1px solid #ccd;background:#fffffff0;font-size:20px;font-weight:700;color:var(--navy);box-shadow:0 1px 4px #0003;padding:0}
 .ctl button.all{font-size:11px;line-height:1.15}.ctl button:disabled{opacity:.35}
 .mhint{position:absolute;left:8px;top:8px;z-index:8;background:#14213dd9;color:#fff;font-size:12px;border-radius:8px;padding:4px 8px;pointer-events:none;transition:opacity .4s}.mhint.gone{opacity:0}
+.snote{position:absolute;right:8px;bottom:8px;z-index:8;background:#7a3fc4;color:#fff;border:none;border-radius:999px;font-size:12.5px;font-weight:700;padding:8px 12px;box-shadow:0 1px 4px #0004}
+.pb{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin:0 6px 3px 0;background:#eee;color:#556}.pb.on{background:#efe6ff;color:#5b2a9a}.shw>.pb+b{display:block}
 .map{position:relative;width:100%}
 .base{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .area{position:absolute;border-radius:40%;display:flex;align-items:flex-start;justify-content:center;font-size:10px;font-weight:700;color:#0008;padding-top:4px;text-align:center}
@@ -87,7 +89,7 @@ footer{font-size:11px;color:#667;line-height:1.7;margin-top:12px}footer a{color:
 <div class="hwx" id="hwx"></div>
 <div class="mapwrap" id="mw"><div class="scroll z1" id="scr"><div class="map" id="map"></div></div>
 <div class="ctl"><button id="zin" aria-label="拡大する">＋</button><button id="zout" aria-label="縮小する">－</button><button id="zall" class="all" aria-label="地図全体を表示">全体</button></div>
-<div class="mhint" id="mhint">2本指で拡大・指で動かせます</div></div>
+<div class="mhint" id="mhint">2本指で拡大・指で動かせます</div><button class="snote" id="snote" style="display:none"></button></div>
 <div class="areas-key" id="akey"></div>
 <div class="day" id="day"></div><div class="dnote" id="dnote"></div>
 <div class="acc" id="acc"></div>
@@ -161,6 +163,7 @@ function setZ(nz,cx,cy,now){const sc=$("scr"),r=sc.getBoundingClientRect();nz=Ma
  $("zout").disabled=$("zall").disabled=Z<=1.001;$("zin").disabled=Z>=ZMAX-.001;
  if(Z>1.001)$("mhint").classList.add("gone");
  clearTimeout(fitT);if(now)fit();else fitT=setTimeout(fit,120)}
+$("snote").onclick=()=>$("list").scrollIntoView({behavior:"smooth",block:"start"});
 $("zin").onclick=()=>setZ(Z*1.6,null,null,1);$("zout").onclick=()=>setZ(Z/1.6,null,null,1);$("zall").onclick=()=>setZ(1,null,null,1);
 {const sc=$("scr");let pin=null,drag=null,moved=false;
  // 2本指でつまむ（スマホ）。ページ全体の拡大は地図の上だけ止める
@@ -195,7 +198,7 @@ function draw(){
   b.onclick=()=>{sel=p;draw();show(p)};m.appendChild(b);
   if((p.kind==="food"||p.kind==="shop"||p.kind==="baby"||p.kind==="show"||sel===p)&&on.has(p.kind)&&pass(p)){const l=document.createElement("div");l.className="lbl";l.textContent=(p.kind==="wc"||p.kind==="smoke")?(p.near?p.near+"の近く":p.area||short(p.name)):short(p.name);
    l.style.left=p.x+"%";l.style.top=p.y+"%";l.dataset.sel=sel===p?1:"";l._pin=b;if(p.kind==="food"&&openAt(p,hour)===false)l.classList.add("closed");m.appendChild(l)}});
- fit();list();
+ fit();list();showNote();
 }
 // 地図の下に全店の名前（地図に名前が出ない店も、ここから選べる）
 function go(p){sel=p;draw();show(p);const pin=[...document.querySelectorAll("#map .pin")].find(x=>x.getAttribute("aria-label")===p.name);if(pin)pin.scrollIntoView({block:"center",inline:"center",behavior:"smooth"})}
@@ -209,7 +212,7 @@ function list(){const k=[...on][0],el=$("list");$("sub").style.display=k==="ride
   ps.forEach(p=>{const b=document.createElement("button"),v=p.wait[hour][0];b.className="ride"+(sel===p?" on":"");
    b.innerHTML=`<span class="w" style="background:${col(v)}">${v}分</span>`;b.append(p.name.replace(/（(.*?)）/,"（$1乗り場）")+(flt==="dpa"?` ¥${p.dpa.toLocaleString()}`:""));b.onclick=()=>go(p);el.appendChild(b)});return}
  if(k==="show"){const ss=(D.shows||{})[park]||[],dd=D.day.replace(/^\d+-0?(\d+)-0?(\d+)$/,"$1/$2");
-  el.innerHTML=`<b>${dd} にある予定のショー・パレード（${ss.length}）　🎭のピンはステージの場所</b>`+ss.map(x=>`<div class="shw"><b>${x.name}</b>${x.times?`<span style="color:var(--navy);font-weight:700">🕒 ${x.times}</span><br>`:x.times===""?'<small style="color:#889">時刻は予約時に確認</small><br>':""}<small>${x.kind}・${x.venue||x.place||"パーク全体"}${x.outdoor===true?"・屋外":x.outdoor===false?"・屋内":""}</small><br>${tags(x)}</div>`).join("")+
+  const c=showCount(ss);el.innerHTML=`<b>${dd} にある予定のショー・パレード（全${ss.length}件）</b><small style="display:block;margin:-2px 0 6px;color:#556">地図の🎭ピン ${c.pin}件（ステージの場所）＋ ピンなし ${c.none}件（パレード・花火・ハーバーショーなど、場所が1点に決まらないもの）</small>`+ss.map(x=>`<div class="shw">${hasPin(x)?'<span class="pb on">📍地図にピン</span>':`<span class="pb">${whole(x)}・ピンなし</span>`}<b>${x.name}</b>${x.times?`<span style="color:var(--navy);font-weight:700">🕒 ${x.times}</span><br>`:x.times===""?'<small style="color:#889">時刻は予約時に確認</small><br>':""}<small>${x.kind}・${x.venue||x.place||(x.new?"場所は未確認":"パーク全体")}${x.outdoor===true?"・屋外":x.outdoor===false?"・屋内":""}</small><br>${tags(x)}</div>`).join("")+
    `<small>${ss.some(x=>x.times)?"時刻は公式の当日の予定です。当日変わることがあるので公式アプリでも確認してください":"時刻は日によって変わります。当日の公式アプリで確認してください"}（印は公式の一覧を ${ss[0]?ss[0].checked:""} に確認）</small>`;
   el.querySelectorAll(".shw").forEach((d,i)=>{const p=D.parks[park].find(q=>q.kind==="show"&&q.name===ss[i].name);if(p){d.style.cursor="pointer";d.onclick=()=>go(p)}});return}
  if(k==="baby"||k==="wc"||k==="smoke"){const ps=D.parks[park].filter(p=>p.kind===k).sort((a,b)=>(a.area||"ん").localeCompare(b.area||"ん","ja")||a.name.replace(/・(\d)）$/,"）$1").localeCompare(b.name.replace(/・(\d)）$/,"）$1"),"ja"));
@@ -222,6 +225,13 @@ function list(){const k=[...on][0],el=$("list");$("sub").style.display=k==="ride
  el.innerHTML=`<b>${k==="food"?"レストラン":"ショップ"}の一覧（${ps.length}店）　押すと地図のピンと説明が出ます</b>`;
  ps.forEach(p=>{const b=document.createElement("button");b.textContent=short(p.name);if(sel===p)b.className="on";
   if(k==="food"&&openAt(p,hour)===false)b.classList.add("closed");b.onclick=()=>go(p);el.appendChild(b)})}
+// ショーに地図のピンがあるか。無いものの札：場所の記録が無ければパーク全体（書き写していない新しいショーは未確認）
+const hasPin=x=>D.parks[park].some(q=>q.kind==="show"&&q.name===x.name);
+const whole=x=>x.new?"場所は未確認":x.place?x.place+"一帯":"パーク全体";
+const showCount=ss=>{const pin=ss.filter(hasPin).length;return {pin,none:ss.length-pin}};
+// 地図の右下：ピンの無いショーがあることを地図の上でも知らせる（押すと一覧へ）
+function showNote(){const el=$("snote"),c=showCount((D.shows||{})[park]||[]);const v=on.has("show")&&c.none>0;el.style.display=v?"":"none";
+ if(v)el.textContent=`ほか${c.none}件はピンなし（一覧へ ↓）`}
 // ショーの印：DPA・抽選（エントリー受付）・予約が必要
 const tags=x=>x.new?'<small style="color:#889">DPA・抽選の有無は公式アプリで確認</small>':[x.dpa&&'<span class="tg" style="background:#7a3fc4">DPA対象</span>',x.entry&&'<span class="tg" style="background:#d9534f">抽選（エントリー受付）あり</span>',x.resv&&'<span class="tg" style="background:#14213d">予約が必要</span>'].filter(Boolean).join("")||'<small style="color:#889">DPA・抽選なし（自由に見られる）</small>';
 // 店名：かっこ書きを外す
