@@ -65,7 +65,7 @@ main{max-width:640px;margin:0 auto;padding:8px 10px 200px}
 .row .b{height:16px;border-radius:4px;min-width:3px}.row.now .t{font-weight:800;color:var(--navy)}
 .aim{background:var(--cream);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px}.aim b{color:var(--navy)}
 .link{display:block;text-align:center;margin:10px 0 2px;padding:10px;border-radius:10px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;font-size:14px}
-.soon{color:#778;font-size:13px;line-height:1.7}
+.mh{color:var(--navy)}.soon{color:#778;font-size:13px;line-height:1.7}
 #share{margin:14px 0 4px;font-size:12.5px}#share .shbtn{display:block;text-align:center;background:#06c755;color:#fff;font-weight:700;border-radius:999px;padding:11px;text-decoration:none}
 #share details{margin-top:10px;color:#445}#share summary{cursor:pointer}#share p{margin:6px 0 0;line-height:1.7;font-size:12px}
 #howto{margin:14px 0 0;font-size:12.5px;color:#445}#howto summary{cursor:pointer;color:#667}
@@ -116,7 +116,7 @@ footer{font-size:11px;color:#667;line-height:1.7;margin-top:12px}footer a{color:
 <details><summary>ホーム画面に追加すると、アプリのようにすぐ開けます</summary>
 <p>iPhone：Safariで開いて、下の「共有」ボタン →「ホーム画面に追加」<br>Android：Chromeで開いて、右上の「︙」→「ホーム画面に追加」</p></details></div>
 <footer>待ち時間は <span id="dt"></span> の予想です（過去の記録から計算した目安）。当日の運営・休止は公式アプリで確認してください。<br>
-地図の形：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL）。ピンの位置は目安です。<br>レストラン・ショップの情報：東京ディズニーリゾート公式サイトの掲載内容をもとに作成（メニュー・営業時間は週1回確認。メニューは料理名と値段のみ、飲み物は省略）。最新の情報は公式サイト・公式アプリで確認してください。<br>個人が作った非公式のページで、東京ディズニーリゾートとは関係ありません。<br>
+地図の形：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL）。ピンの位置は目安です。<br>レストラン・ショップの情報：東京ディズニーリゾート公式サイトの掲載内容をもとに作成（メニュー・営業時間は週1回確認。メニューは料理名と値段のみ、お酒と定番の飲み物は省略。分類は名前から）。最新の情報は公式サイト・公式アプリで確認してください。<br>個人が作った非公式のページで、東京ディズニーリゾートとは関係ありません。<br>
 待ち時間データ：Powered by <a href="https://queue-times.com/">Queue-Times.com</a></footer>
 </main>
 <div class="sheet" id="sheet"><button class="x" id="x">×</button><div id="sc"></div></div>
@@ -232,6 +232,11 @@ const showCount=ss=>{const pin=ss.filter(hasPin).length;return {pin,none:ss.leng
 // 地図の右下：ピンの無いショーがあることを地図の上でも知らせる（押すと一覧へ）
 function showNote(){const el=$("snote"),c=showCount((D.shows||{})[park]||[]);const v=on.has("show")&&c.none>0;el.style.display=v?"":"none";
  if(v)el.textContent=`ほか${c.none}件はピンなし（一覧へ ↓）`}
+// メニューの分類（料理名から判断）。その他＝「スーベニア〜」で始まる入れ物・グッズ。「〜付き」の食べ物はフードのまま
+function menuKind(m){const n=m.split(" ¥")[0];if(/^(スペシャル)?スーベニア/.test(n))return "other";
+ const b=n.replace(/（.*?）|\(.*?\)/g,"").split("、")[0].trim();
+ if(!/セット/.test(b)&&/(コーヒー|ココア|ドリンク|ドリンクジュレ|ティー|ラテ|カフェモカ|エスプレッソ|ラッシー|レモネード|パンチ)$|^ホットチョコレート/.test(b))return "drink";
+ return "food"}
 // ショーの印：DPA・抽選（エントリー受付）・予約が必要
 const tags=x=>x.new?'<small style="color:#889">DPA・抽選の有無は公式アプリで確認</small>':[x.dpa&&'<span class="tg" style="background:#7a3fc4">DPA対象</span>',x.entry&&'<span class="tg" style="background:#d9534f">抽選（エントリー受付）あり</span>',x.resv&&'<span class="tg" style="background:#14213d">予約が必要</span>'].filter(Boolean).join("")||'<small style="color:#889">DPA・抽選なし（自由に見られる）</small>';
 // 店名：かっこ書きを外す
@@ -297,7 +302,8 @@ function show(p){
   else if(p.hrs)h+=`<div class="aim">${dd} の営業時間 <b>${p.hrs}</b><br><small>${openAt(p,hour)?hour+"時台は営業中の予定":hour+"時台は閉まっている予定"}</small></div>`;
   else h+=`<p class="soon">${dd} の営業時間は公式で確認してください。</p>`;
   if(f){if(f.seats)h+=`<p class="soon">座席 約${f.seats}席</p>`;
-   if(f.menu&&f.menu.length)h+=`<p class="soon">${f.menu.map(m=>"・"+m).join("<br>")}</p>`;if(f.checked)h+=`<p class="soon"><small>メニューは ${f.checked} に公式ページで確認</small></p>`}
+   if(f.menu&&f.menu.length)h+=[["food","🍽 フード"],["drink","🥤 ドリンク"],["other","🎁 その他（グッズ・入れ物）"]].map(([k,t])=>{const L=f.menu.filter(m=>menuKind(m)===k);
+    return L.length?`<p class="soon"><b class="mh">${t}</b><br>${L.map(m=>"・"+m).join("<br>")}</p>`:""}).join("");if(f.checked)h+=`<p class="soon"><small>メニューは ${f.checked} に公式ページで確認</small></p>`}
   else h+=`<p class="soon">メニューは準備中です。</p>`;
   if(p.hrs)h+=`<p class="soon"><small>営業時間は公式の予定です。当日変わることがあります。</small></p>`;
   const u=p.url||"https://www.google.com/search?q="+encodeURIComponent("site:tokyodisneyresort.jp "+p.name.replace(/（.*?）/g,""));
