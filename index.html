@@ -242,8 +242,7 @@ document.querySelectorAll("#chips button").forEach(b=>b.onclick=()=>{const k=b.d
  on=new Set([k]);document.querySelectorAll("#chips button").forEach(x=>x.classList.toggle("on",x===b));
  $("sheet").classList.remove("open");sel=null;draw()});
 document.querySelectorAll(".zoom button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".zoom button").forEach(x=>x.classList.toggle("on",x===b));$("map").style.width=b.dataset.z*100+"%";fit()});
-{const n=new Date(),t=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");
- if(t===D.day)hour=Math.min(20,Math.max(9,n.getHours()))}
+hour=Math.min(20,Math.max(9,new Date().getHours()));
 // 直近の的中率（答え合わせを毎日して、外れた日もそのまま数える）
 {const A=D.acc;if(A&&A.all!=null)$("acc").innerHTML=`<b>${A.all}%</b><span>直近${A.days}日の的中率（予想と実際の差が10分以内）<br>ランド ${A.park.TDL}%・シー ${A.park.TDS}%　毎日答え合わせしています</span>`;else $("acc").style.display="none"}
 // 天気（予報）。時間のつまみの横に、その時間の天気のしるし
