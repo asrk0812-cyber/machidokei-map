@@ -132,7 +132,7 @@ footer{font-size:11px;color:#667;line-height:1.7;margin-top:12px}footer a{color:
 <h3>ピンを押すと</h3>
 <p>説明が下から出ます。右上の「×」か、名前の部分を下になぞると閉じて、押す前の地図の位置に戻ります。<br>アトラクション：身長制限・ひざに乗せて乗れるか・ベビーカーのまま入れるか・時間ごとの待ち時間。<br>レストラン：その日の営業時間とメニュー。<br>ショー：その日の時刻と、抽選・DPA・予約の印。<br>ベビー：ベビーセンターなどの場所と設備。</p>
 <h3>上のほうの情報</h3>
-<p>天気（1時間ごと。雨・強風の日は一言）と、的中率（予想と実際が±10分以内だった割合。期間と日数は的中率の枠に書いています。「数え方」を押すと説明が出ます）を毎日更新しています。</p>
+<p>天気（1時間ごと。雨・強風の日は一言）と、的中率（予想と実際が±10分以内だった割合。<span id="accp">直近30日間のうち、記録がある日で集計</span>。「数え方」を押すと説明が出ます）を毎日更新しています。</p>
 <h3>気をつけてほしいこと</h3>
 <ul><li>待ち時間は過去の記録からの<b>予想（目安）</b>で、外れることがあります。</li><li>当日の運営・休止・ショーの中止は<b>公式アプリで確認</b>してください。</li><li>ショーの時刻が出ない日は、公式の時刻をまだ記録していないためです。</li><li>更新：待ち時間・天気・休止・ショーは毎晩、レストランの営業時間とメニューは毎週日曜。</li></ul>
 </div></details>
@@ -400,8 +400,9 @@ document.querySelectorAll("#chips button").forEach(b=>b.onclick=()=>{const k=b.d
  $("sheet").classList.remove("open");sel=null;draw()});
 hour=Math.min(20,Math.max(9,new Date().getHours()));
 // 直近の的中率（答え合わせを毎日して、外れた日もそのまま数える）
-{const A=D.acc,m=d=>d.replace(/^\d+-0?(\d+)-0?(\d+)$/,"$1/$2");if(A&&A.all!=null)$("acc").innerHTML=`<b>${A.all}%</b><span>直近${A.days}日（${A.frm?m(A.frm)+"〜"+m(A.to):""}）の的中率<br>ランド ${A.park.TDL}%・シー ${A.park.TDS}%</span>`+
- `<details class="accd"><summary>数え方</summary>答え合わせが済んだ日だけを数えます（予想日の前の30日間のうち、記録がある日）。アトラクションごと・1時間ごとの予想と、その時間に実際に記録された待ち時間を比べ、差が±10分以内だった件数の割合です（両パーク合わせて${A.n?A.n.toLocaleString()+"件":"全件"}）。外れた日も除かずに数えています。note・SNSの「直近〇日の的中率」と同じ数え方です。</details>`;else $("acc").style.display="none"}
+{const A=D.acc,m=d=>d.replace(/^\d+-0?(\d+)-0?(\d+)$/,"$1/$2");const per=A&&`${A.days<30?`直近30日間のうち、記録がある${A.days}日で集計`:"直近30日間の記録で集計"}${A.frm?"（"+m(A.frm)+"〜"+m(A.to)+"）":""}`;   // 枠・数え方・使い方で同じ文を使う
+ if(A&&A.all!=null){$("accp").textContent=per;$("acc").innerHTML=`<b>${A.all}%</b><span>的中率<br>${per}<br>ランド ${A.park.TDL}%・シー ${A.park.TDS}%</span>`+
+ `<details class="accd"><summary>数え方</summary>${per}。答え合わせが済んでいない日は数えません。アトラクションごと・1時間ごとの予想と、その時間に実際に記録された待ち時間を比べ、差が±10分以内だった件数の割合です（両パーク合わせて${A.n?A.n.toLocaleString()+"件":"全件"}）。外れた日も除かずに数えています。note・SNSの的中率と同じ数え方です。</details>`}else $("acc").style.display="none"}
 // 天気（予報）。時間のつまみの横に、その時間の天気のしるし
 let W=D.weather;const ic=w=>!w?"":/雨/.test(w)?"☔":/雪/.test(w)?"⛄":/くもり/.test(w)?"☁️":/晴/.test(w)?"☀️":"";
 function renderWx(){W=D.weather;$("wx").style.display=W?"":"none";
