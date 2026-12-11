@@ -77,7 +77,10 @@ main{max-width:640px;margin:0 auto;padding:8px 10px 200px}
 .stay h3{font-size:14.5px;margin:0 0 2px;color:var(--navy)}.stay .st{margin-top:6px}.stay .st b{color:var(--navy)}
 .stay .lead{margin:2px 0 6px;color:#445}.stay .ar{border-top:1px solid #e6e9f0;padding:7px 0 6px}.stay .ar:first-of-type{border-top:none}
 .stay .ar b{color:var(--navy);font-size:14px}.stay .tg{display:inline-block;background:#eef4fb;color:#2b3b55;border-radius:999px;font-size:11px;font-weight:700;padding:1px 8px;margin-left:6px;vertical-align:1px}
-.stay .nt{font-size:12px;color:#556;margin:2px 0 5px}.stay .ln{display:flex;gap:6px}.stay .ln a{flex:1;text-align:center;border:1.5px solid #bf0000;color:#bf0000;border-radius:999px;padding:7px 4px;font-weight:700;text-decoration:none;font-size:12.5px;min-height:34px;line-height:1.35}.stay .ln a small{display:block;font-weight:400;font-size:10.5px;margin:0;color:#a33}
+.stay .nt{font-size:12px;color:#556;margin:2px 0 5px}.stay .sw{display:flex;border:2px solid var(--navy);border-radius:999px;overflow:hidden;margin:6px 0 4px}.stay .sw button{flex:1;border:none;background:#fff;color:var(--navy);font-weight:800;font-size:14px;min-height:44px;padding:0 8px;cursor:pointer}
+.stay .sw button[aria-pressed=true]{background:var(--navy);color:#fff}.stay .sw button:disabled{color:#9aa;background:#eef0f4;cursor:not-allowed}
+.stay .sd{font-weight:800;color:var(--navy);font-size:14px;margin:2px 0 2px}.stay .sd small{display:block;font-weight:400;color:#667;font-size:11px;margin:1px 0 0}
+.stay .fnd{display:block;box-sizing:border-box;text-align:center;border:1.5px solid #bf0000;color:#bf0000;border-radius:999px;padding:10px 8px;font-weight:700;text-decoration:none;font-size:14px;min-height:44px;line-height:1.35}
 .stay small{display:block;color:#667;font-size:11px;margin-top:6px}
 .day{font-size:15px;font-weight:800;color:var(--navy);margin:4px 2px 6px}.day small{font-weight:400;color:#667;font-size:12px}
 .list button.ride{display:inline-flex;gap:6px;align-items:center}.list button .w{white-space:nowrap;font-weight:800;color:#fff;border-radius:9px;padding:0 6px;font-size:12px}
@@ -204,17 +207,23 @@ const QS=new URLSearchParams(location.search),QD=QS.get("d"),QP=QS.get("p");   /
 {const first=QD&&BYD[QD]&&QD>=NOW?QD:BYD[D.day]&&D.day>=NOW?D.day:DAYS.find(d=>BYD[d]);if(first&&first!==D.day)Object.assign(D,BYD[first]);$("dsel").value=D.day}
 dayLabels();
 // 泊まる場所（PR）：選んだ日に遊ぶ前提で、前泊（前日チェックイン）と当日泊の日付を楽天トラベルのリンクに入れる。価格・空室は書かない
+let STAYMODE="当日泊";   // 前泊／当日泊のスイッチ（日付を変えても引き継ぐ。初期は当日泊）
 function renderStay(){const el=$("stay"),A=D.stay||[];if(!A.length){el.style.display="none";return}
  const add=(d,n)=>{const [y,m,dd]=d.split("-").map(Number);return new Date(Date.UTC(y,m-1,dd+n)).toISOString().slice(0,10)};
  const md2=d=>{const [,m,dd]=d.split("-");return +m+"/"+ +dd};
  const fill=(u,i,o)=>{const v={};for(const [k,d] of [["in",i],["out",o]]){const [y,m,dd]=d.split("-");Object.assign(v,{[k]:d,[k+"8"]:y+m+dd,[k+"_y"]:y,[k+"_m"]:String(+m),[k+"_d"]:String(+dd),[k+"_mm"]:m,[k+"_dd"]:dd})}
   return u.replace(/(?:\{|%7B)(in|out)(8|_y|_mm|_dd|_m|_d)?(?:\}|%7D)/gi,(_,a,b)=>v[a+(b||"")])};
- const kinds=[["前泊",add(D.day,-1),D.day],["当日泊",D.day,add(D.day,1)]].filter(k=>k[1]>=NOW);
+ const prev=add(D.day,-1),next=add(D.day,1),canPre=prev>=NOW,mode=STAYMODE==="前泊"&&canPre?"前泊":"当日泊";   // 今日を選んだ時は前日のチェックインが過ぎているので前泊は選べない
+ const [i,o]=mode==="前泊"?[prev,D.day]:[D.day,next];
+ const when=mode==="前泊"?`前日に泊まる（${md2(i)}→${md2(o)}）`:`${md(D.day)}に泊まる（${md2(i)}→${md2(o)}）`;
  el.style.display="";el.innerHTML=`<h3><span class="pr">PR</span>泊まる場所（楽天トラベル）</h3>`+
-  `<div class="lead">${md(D.day)}に遊ぶなら。ディズニーのあと帰りやすい順です。<br>`+kinds.map(([t,i,o])=>`<b>${t}</b>＝${md2(i)}チェックイン→${md2(o)}チェックアウト`).join("<br>")+`</div>`+
-  A.map(a=>`<div class="ar"><b>${a.name}</b>${a.tag?`<span class="tg">${a.tag}</span>`:""}<div class="nt">${a.note||""}</div><div class="ln">`+
-   kinds.map(([t,i,o])=>`<a href="${fill(a.url,i,o).replace(/"/g,"&quot;")}" target="_blank" rel="sponsored noopener">${t}で探す<small>${md2(i)}→${md2(o)}</small></a>`).join("")+`</div></div>`).join("")+
-  `<small>エリアの説明は、京葉線の駅の並びと各ホテルの案内をもとにした目安です。料金・空室・所要時間は楽天トラベル（外部サイト）で確認してください。このページはアフィリエイト広告を含みます。</small>`}
+  `<div class="lead">${md(D.day)}に遊ぶ日の宿を探せます。ディズニーのあと帰りやすい順です。</div>`+
+  `<div class="sw" role="group" aria-label="泊まるタイミング">`+[["前泊",!canPre],["当日泊",false]].map(([t,dis])=>`<button type="button" data-m="${t}" aria-pressed="${t===mode}"${dis?" disabled":""}>${t}</button>`).join("")+`</div>`+
+  `<div class="sd" aria-live="polite">${when}${canPre?"":"<small>今日は前日のチェックインが過ぎているため、前泊は選べません</small>"}</div>`+
+  A.map(a=>`<div class="ar"><b>${a.name}</b>${a.tag?`<span class="tg">${a.tag}</span>`:""}<div class="nt">${a.note||""}</div>`+
+   `<a class="fnd" href="${fill(a.url,i,o).replace(/"/g,"&quot;")}" target="_blank" rel="sponsored noopener">${a.name.replace(/（.*?）/,"")}で探す</a></div>`).join("")+
+  `<small>エリアの説明は、京葉線の駅の並びと各ホテルの案内をもとにした目安です。料金・空室・所要時間は楽天トラベル（外部サイト）で確認してください。このページはアフィリエイト広告を含みます。</small>`;
+ el.querySelectorAll(".sw button").forEach(bt=>bt.onclick=()=>{if(bt.disabled)return;STAYMODE=bt.dataset.m;renderStay();const nb=el.querySelector('.sw button[aria-pressed="true"]');if(nb)nb.focus({preventScroll:true})})}
 renderStay();
 // 予想の確からしさ（3段階）と、先の日の注意。段階は作り方で決まる（far_forecast.py の tier_of：0〜2日先／3〜20日先／21〜31日先）
 // 前日に見直すリマインダー（.ics をその場で作ってダウンロード。端末のカレンダーに追加できる。サーバーには何も送らない）
