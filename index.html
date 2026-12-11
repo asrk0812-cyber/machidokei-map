@@ -80,6 +80,7 @@ main{max-width:640px;margin:0 auto;padding:8px 10px 200px}
 .stay .nt{font-size:12px;color:#556;margin:2px 0 5px}.stay .sw{display:flex;border:2px solid var(--navy);border-radius:999px;overflow:hidden;margin:6px 0 4px}.stay .sw button{flex:1;border:none;background:#fff;color:var(--navy);font-weight:800;font-size:14px;min-height:44px;padding:0 8px;cursor:pointer}
 .stay .sw button[aria-pressed=true]{background:var(--navy);color:#fff}.stay .sw button:disabled{color:#9aa;background:#eef0f4;cursor:not-allowed}
 .stay .sd{font-weight:800;color:var(--navy);font-size:14px;margin:2px 0 2px}.stay .sd small{display:block;font-weight:400;color:#667;font-size:11px;margin:1px 0 0}
+.stay .jl{margin-top:8px;padding-top:7px;border-top:1px dashed #d8dce5;font-size:12px;line-height:1.7;color:#667}.stay .jl a{color:#556;text-decoration:underline}.stay .jl .jn{white-space:nowrap}
 .stay .fnd{display:block;box-sizing:border-box;text-align:center;border:1.5px solid #bf0000;color:#bf0000;border-radius:999px;padding:10px 8px;font-weight:700;text-decoration:none;font-size:14px;min-height:44px;line-height:1.35}
 .stay small{display:block;color:#667;font-size:11px;margin-top:6px}
 .day{font-size:15px;font-weight:800;color:var(--navy);margin:4px 2px 6px}.day small{font-weight:400;color:#667;font-size:12px}
@@ -207,6 +208,10 @@ const QS=new URLSearchParams(location.search),QD=QS.get("d"),QP=QS.get("p");   /
 {const first=QD&&BYD[QD]&&QD>=NOW?QD:BYD[D.day]&&D.day>=NOW?D.day:DAYS.find(d=>BYD[d]);if(first&&first!==D.day)Object.assign(D,BYD[first]);$("dsel").value=D.day}
 dayLabels();
 // 泊まる場所（PR）：選んだ日に遊ぶ前提で、前泊（前日チェックイン）と当日泊の日付を楽天トラベルのリンクに入れる。価格・空室は書かない
+// じゃらんnet（A8.net・2026-12-11 オーナー指示）。生成コードをそのまま入れ、飛び先に日程などは足さない。ホテルブロックの再描画で計測画像が読み直されないよう、部品は1つだけ作って差し込む
+const JL=document.createElement("div");JL.className="jl";
+JL.innerHTML='Ponta・dポイント派はこちら：<a href="https://px.a8.net/svt/ejp?a8mat=4BIO5H+1L5NMI+14CS+BW8O2&a8ejpredirect=https%3A%2F%2Fwww.jalan.net%2F" rel="nofollow">じゃらんnetで探す</a><img border="0" width="1" height="1" src="https://www14.a8.net/0.gif?a8mat=4BIO5H+1L5NMI+14CS+BW8O2" alt=""> <span class="jn">（じゃらんnetのトップページが開きます）</span>';
+JL.querySelector("a").target="_blank";
 let STAYMODE="当日泊";   // 前泊／当日泊のスイッチ（日付を変えても引き継ぐ。初期は当日泊）
 function renderStay(){const el=$("stay"),A=D.stay||[];if(!A.length){el.style.display="none";return}
  const add=(d,n)=>{const [y,m,dd]=d.split("-").map(Number);return new Date(Date.UTC(y,m-1,dd+n)).toISOString().slice(0,10)};
@@ -222,7 +227,8 @@ function renderStay(){const el=$("stay"),A=D.stay||[];if(!A.length){el.style.dis
   `<div class="sd" aria-live="polite">${when}${canPre?"":"<small>今日は前日のチェックインが過ぎているため、前泊は選べません</small>"}</div>`+
   A.map(a=>`<div class="ar"><b>${a.name}</b>${a.tag?`<span class="tg">${a.tag}</span>`:""}<div class="nt">${a.note||""}</div>`+
    `<a class="fnd" href="${fill(a.url,i,o).replace(/"/g,"&quot;")}" target="_blank" rel="sponsored noopener">${a.name.replace(/（.*?）/,"")}で探す</a></div>`).join("")+
-  `<small>エリアの説明は、京葉線の駅の並びと各ホテルの案内をもとにした目安です。料金・空室・所要時間は楽天トラベル（外部サイト）で確認してください。このページはアフィリエイト広告を含みます。</small>`;
+  `<small class="pn">エリアの説明は、京葉線の駅の並びと各ホテルの案内をもとにした目安です。料金・空室・所要時間は楽天トラベル・じゃらんnet（外部サイト）で確認してください。このページ（楽天トラベル・じゃらんnetのリンク）はアフィリエイト広告を含みます。</small>`;
+ el.insertBefore(JL,el.querySelector(".pn"));   // 楽天の4ボタンの下・PR注記の上
  el.querySelectorAll(".sw button").forEach(bt=>bt.onclick=()=>{if(bt.disabled)return;STAYMODE=bt.dataset.m;renderStay();const nb=el.querySelector('.sw button[aria-pressed="true"]');if(nb)nb.focus({preventScroll:true})})}
 renderStay();
 // 予想の確からしさ（3段階）と、先の日の注意。段階は作り方で決まる（far_forecast.py の tier_of：0〜2日先／3〜20日先／21〜31日先）
