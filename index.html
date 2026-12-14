@@ -95,6 +95,8 @@ main{max-width:640px;margin:0 auto;padding:8px 10px 200px}
 .cl .cla select{flex:none;font-size:14px;padding:0 4px;border:2px solid var(--navy);border-radius:10px;background:#fff;color:var(--navy);max-width:34%}
 .cl .cla button{flex:none;min-height:44px;padding:0 14px;border:none;border-radius:10px;background:var(--navy);color:#fff;font-weight:800;font-size:14px;cursor:pointer}
 .cl .clr{display:block;width:100%;min-height:44px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);border-radius:999px;font-weight:700;font-size:14px;cursor:pointer}
+.cl .clrec{margin-top:8px;background:var(--navy);color:#fff}
+.cl ul:empty{min-height:8px}
 .cl .cln{display:block;color:#667;font-size:11px;margin-top:6px}
 .gear{background:#fff;border:1.5px solid #d8dce5;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:13px;line-height:1.55;color:var(--ink)}
 .gear .pr{display:inline-block;background:#667;color:#fff;font-size:11px;font-weight:800;border-radius:4px;padding:1px 6px;margin-right:6px;vertical-align:1px}
@@ -168,29 +170,39 @@ footer{font-size:11px;color:#667;line-height:1.7;margin-top:12px}footer a{color:
 <div class="clp" id="clp" aria-live="polite"></div>
 <div class="clb"><h4>前日までに入れるもの</h4><ul id="cl-pre"></ul></div>
 <div class="clb"><h4>当日入れるもの</h4><ul id="cl-day"></ul></div>
+<button type="button" class="clr clrec" id="cl-rec">おすすめ項目を追加</button>
 <form class="cla" id="cl-form"><input type="text" id="cl-text" maxlength="40" placeholder="項目を追加" aria-label="追加する項目"><select id="cl-grp" aria-label="入れるタイミング"><option value="pre">前日まで</option><option value="day">当日</option></select><button type="submit">追加</button></form>
 <button type="button" class="clr" id="cl-reset">チェックを全部外す</button>
 <small class="cln">チェック内容はこの端末のブラウザに保存されます</small>
 <script>
 (function(){var KEY="machidokei-checklist-v1";
-var DEF={pre:["モバイルバッテリー（充電しておく）","充電ケーブル","カイロ","手袋","レインポンチョ","エコバッグ","圧縮袋","エアークッション","スマホ防水ケース","スマホショルダー"],day:["スマホ","チケット（アプリで確認）","財布","飲み物","ハンカチ・ティッシュ"]};
-var S={done:{},custom:[]};
-try{var r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&typeof r==="object"){S.done=r.done&&typeof r.done==="object"?r.done:{};S.custom=Array.isArray(r.custom)?r.custom.filter(function(c){return c&&c.id&&c.t&&(c.g==="pre"||c.g==="day")}):[]}}catch(e){}
+var REC={pre:["モバイルバッテリー（充電しておく）","充電ケーブル","カイロ","手袋","レインポンチョ","エコバッグ","圧縮袋","エアークッション","スマホ防水ケース","スマホショルダー"],day:["スマホ","チケット（アプリで確認）","財布","飲み物","ハンカチ・ティッシュ"]};
+var S={v:2,items:[],done:{}};
+try{var r=JSON.parse(localStorage.getItem(KEY)||"null");
+if(r&&typeof r==="object"){var dn=r.done&&typeof r.done==="object"?r.done:{};
+if(r.v===2){S.done=dn;S.items=Array.isArray(r.items)?r.items:[]}
+else{/* 旧形式：初期項目（d-pre-0 など）＋追加項目を、通常の項目として引き継ぐ */
+["pre","day"].forEach(function(g){REC[g].forEach(function(t,i){S.items.push({id:"d-"+g+"-"+i,t:t,g:g})})});
+S.done=dn;S.items=S.items.concat(Array.isArray(r.custom)?r.custom:[])}
+S.items=S.items.filter(function(c){return c&&c.id&&c.t&&(c.g==="pre"||c.g==="day")});
+if(r.v!==2)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function items(g){var a=DEF[g].map(function(t,i){return{id:"d-"+g+"-"+i,t:t,g:g,def:true}});S.custom.forEach(function(c){if(c.g===g)a.push({id:c.id,t:c.t,g:g,def:false})});return a}
-function render(){var all=0,ok=0;
+function newId(){return"c-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function render(){var ok=0;
 ["pre","day"].forEach(function(g){var ul=document.getElementById("cl-"+g);ul.textContent="";
-items(g).forEach(function(it){all++;var on=!!S.done[it.id];if(on)ok++;
+S.items.filter(function(c){return c.g===g}).forEach(function(it){var on=!!S.done[it.id];if(on)ok++;
 var li=document.createElement("li");var lb=document.createElement("label");if(on)lb.className="on";
 var cb=document.createElement("input");cb.type="checkbox";cb.checked=on;
 cb.onchange=function(){if(cb.checked)S.done[it.id]=1;else delete S.done[it.id];save();render()};
 var sp=document.createElement("span");sp.textContent=it.t;lb.appendChild(cb);lb.appendChild(sp);li.appendChild(lb);
-if(!it.def){var x=document.createElement("button");x.type="button";x.className="clx";x.textContent="×";x.setAttribute("aria-label",it.t+"を削除");
-x.onclick=function(){S.custom=S.custom.filter(function(c){return c.id!==it.id});delete S.done[it.id];save();render()};li.appendChild(x)}
+var x=document.createElement("button");x.type="button";x.className="clx";x.textContent="×";x.setAttribute("aria-label",it.t+"を削除");
+x.onclick=function(){S.items=S.items.filter(function(c){return c.id!==it.id});delete S.done[it.id];save();render()};li.appendChild(x);
 ul.appendChild(li)})});
-document.getElementById("clp").textContent=ok+"/"+all+" 完了"}
+var n=S.items.length;document.getElementById("clp").textContent=n?ok+"/"+n+" 完了":"項目を追加してみましょう"}
 document.getElementById("cl-form").onsubmit=function(e){e.preventDefault();var i=document.getElementById("cl-text"),v=i.value.trim();if(!v)return;
-S.custom.push({id:"c-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:v,g:document.getElementById("cl-grp").value});i.value="";save();render()};
+S.items.push({id:newId(),t:v,g:document.getElementById("cl-grp").value});i.value="";save();render()};
+document.getElementById("cl-rec").onclick=function(){["pre","day"].forEach(function(g){REC[g].forEach(function(t){
+if(!S.items.some(function(c){return c.g===g&&c.t===t}))S.items.push({id:newId(),t:t,g:g})})});save();render()};
 document.getElementById("cl-reset").onclick=function(){S.done={};save();render()};
 render()})();
 </script></section>
