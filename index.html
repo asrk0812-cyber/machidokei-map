@@ -13,6 +13,13 @@ header h1{margin:0;font-size:18px;letter-spacing:.06em}header h1 small{font-size
 main{max-width:640px;margin:0 auto;padding:8px 10px 200px}
 .tabs{display:flex;gap:8px}.tabs button{flex:1;padding:7px;border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:10px;font-weight:700;font-size:15px}
 .tabs button.on{background:var(--navy);color:#fff}.tabs button.find{flex:none;padding:7px 12px;border-color:var(--gold);background:var(--gold)}
+html{scroll-behavior:smooth}
+#pnav{position:sticky;top:0;z-index:20;background:var(--navy);border-top:1px solid #ffffff22;box-shadow:0 2px 6px #0003}
+#pnav .pn-in{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;max-width:640px;margin:0 auto;padding:5px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#pnav .pn-in::-webkit-scrollbar{display:none}
+#pnav a{flex:none;white-space:nowrap;color:#fff;text-decoration:none;font-size:13px;font-weight:700;line-height:1;padding:8px 12px;border-radius:999px;border:1px solid #ffffff44;min-height:32px;display:flex;align-items:center}
+#pnav a.on{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+#sec-map,#stay,#checklist,#gear,#souvenir{scroll-margin-top:52px}
 .finder{position:fixed;inset:0;background:var(--cream);z-index:30;overflow:auto;padding:12px;display:none}.finder.open{display:block}.finder .in{max-width:620px;margin:0 auto}
 .finder .top{display:flex;gap:8px;position:sticky;top:0;background:var(--cream);padding-bottom:8px}.finder input{flex:1;min-width:0;font-size:16px;padding:10px 12px;border:2px solid var(--navy);border-radius:10px}
 .finder .top button{flex:none;border:1px solid #ccd;background:#fff;border-radius:10px;font-size:14px;padding:0 12px}
@@ -145,8 +152,9 @@ main{max-width:640px;margin:0 auto;padding:8px 10px 200px}
 footer{font-size:11px;color:#667;line-height:1.7;margin-top:12px}footer a{color:#667}
 </style></head><body>
 <header><h1>🕒 まちどけいマップ<small>非公式の地図です</small></h1><p class="pitch">1時間ごとの待ち時間予想を、地図でひと目で。毎日答え合わせして、的中率も公開しています</p></header>
+<nav id="pnav" aria-label="ページ内ナビ"><div class="pn-in"><a href="#sec-map" data-t="sec-map">地図</a><a href="#stay" data-t="stay">ホテル</a><a href="#checklist" data-t="checklist">持ち物チェック</a><a href="#gear" data-t="gear">おすすめ持ち物</a><a href="#souvenir" data-t="souvenir">お土産リスト</a></div></nav>
 <main>
-<div class="tabs"><button data-p="TDL" class="on">ランド</button><button data-p="TDS">シー</button><button id="find" class="find" aria-label="施設を検索・お気に入り">🔍 探す</button></div>
+<div class="tabs" id="sec-map"><button data-p="TDL" class="on">ランド</button><button data-p="TDS">シー</button><button id="find" class="find" aria-label="施設を検索・お気に入り">🔍 探す</button></div>
 <div class="chips" id="chips">
  <button data-k="ride" class="on">🎢 アトラクション</button>
  <button data-k="food">🍴 レストラン</button>
@@ -630,4 +638,13 @@ $("hr").value=hour;hourUI();
 $("hr").oninput=e=>{hour=+e.target.value;hourUI();draw();if(sel)show(sel)};
 $("map").classList.add("ov");draw();setZ(1,null,null,1);
 if(QP==="TDS")document.querySelector('.tabs button[data-p="TDS"]').click();
-</script></body></html>
+</script><script>
+(function(){var nav=document.getElementById("pnav"),as=[].slice.call(nav.querySelectorAll("a"));
+function vis(a){var e=document.getElementById(a.dataset.t);return e&&e.style.display!=="none"}
+function sync(){as.forEach(function(a){a.style.display=vis(a)?"":"none"})}
+as.forEach(function(a){a.addEventListener("click",function(ev){var e=document.getElementById(a.dataset.t);if(!e)return;ev.preventDefault();e.scrollIntoView({behavior:"smooth",block:"start"});a.scrollIntoView({block:"nearest",inline:"center"})})});
+var tk=0;function hl(){tk=0;sync();var cur=null,y=nav.offsetHeight+24;as.forEach(function(a){if(a.style.display==="none")return;var e=document.getElementById(a.dataset.t);if(e&&e.getBoundingClientRect().top<=y)cur=a});
+if(!cur)cur=as[0];if(innerHeight+scrollY>=document.documentElement.scrollHeight-4){var v=as.filter(function(a){return a.style.display!=="none"});var l=v[v.length-1],le=document.getElementById(l.dataset.t);if(le&&le.getBoundingClientRect().top<innerHeight)cur=l}as.forEach(function(a){a.classList.toggle("on",a===cur)});if(cur&&nav.dataset.c!==cur.dataset.t){nav.dataset.c=cur.dataset.t;var s=nav.firstChild;var l=cur.offsetLeft-(s.clientWidth-cur.offsetWidth)/2;s.scrollLeft=l}}
+addEventListener("scroll",function(){if(!tk)tk=requestAnimationFrame(hl)},{passive:true});addEventListener("resize",hl);setTimeout(hl,300);setInterval(sync,1500);hl()})();
+</script>
+</body></html>
